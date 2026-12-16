@@ -5,6 +5,59 @@ import type { AddressInfo } from "node:net";
 import { generateReport } from "../lib/ai/analyze";
 import { SAMPLE_CHAT_TEXT } from "../lib/sample-chat";
 import { SAMPLE_REPORT } from "../lib/sample";
+import { buildSpeakerCodes, formatSpeakerKey, formatTranscript } from "../lib/ai/transcript";
+import type { ParsedMessage } from "../lib/types";
+
+test("compresses repeated transcript content without dropping message IDs or timestamps", () => {
+  const messages: ParsedMessage[] = [
+    {
+      id: "M0001",
+      speaker: "Ada",
+      text: "I will be there at seven, and I have already booked the table.",
+      timestamp: "2026-12-16 18:00",
+      dateMs: 1,
+    },
+    {
+      id: "M0002",
+      speaker: "Ada",
+      text: "I will be there at seven, and I have already booked the table.",
+      timestamp: "2026-12-16 18:01",
+      dateMs: 2,
+    },
+    {
+      id: "M0003",
+      speaker: "Tomi",
+      text: "See you then.",
+      timestamp: "2026-12-16 18:02",
+      dateMs: 3,
+    },
+    {
+      id: "M0004",
+      speaker: "Ada",
+      text: "I will be there at seven, and I have already booked the table.",
+      timestamp: "2026-12-16 18:03",
+      dateMs: 4,
+    },
+  ];
+  const speakerCodes = buildSpeakerCodes(["Ada", "Tomi"]);
+  const transcript = formatTranscript(messages, speakerCodes);
+  const originalTranscript = messages
+    .map(
+      (message) =>
+        `[${message.id}] ${message.timestamp} ${message.speaker}: ${message.text}`,
+    )
+    .join("\n");
+
+  assert.equal(formatSpeakerKey(speakerCodes), '{"S1":"Ada","S2":"Tomi"}');
+  assert.match(transcript, /\[M0001@2026-12-16 18:00,M0002@2026-12-16 18:01\] S1 x2:/);
+  assert.match(transcript, /\[M0003@2026-12-16 18:02\] S2: See you then\./);
+  assert.match(transcript, /\[M0004@2026-12-16 18:03\] S1: \[same exact text as M0001\]/);
+  assert.equal(
+    transcript.split("I will be there at seven, and I have already booked the table.").length - 1,
+    1,
+  );
+  assert.ok(transcript.length < originalTranscript.length * 0.75);
+});
 
 test("generateReport runs dossier + writer calls, verifies receipts and returns report data", async () => {
   const dossier = {
