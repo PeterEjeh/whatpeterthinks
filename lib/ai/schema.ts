@@ -14,6 +14,7 @@ export const writerReceiptSchema = z.object({
 export const reportContentSchema = z.object({
   title: shortText(5, 180),
   deck: shortText(10, 500),
+  inside: z.array(shortText(5, 180)).length(3),
   opening: z.array(paragraph).min(1).max(5),
   receipts: z.array(writerReceiptSchema).min(2).max(5),
   sections: z

@@ -59,6 +59,7 @@ interface ChatOptions {
 }
 
 const MAX_FETCH_ATTEMPTS = 4;
+const MAX_FALLBACK_MODELS = 5;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -66,8 +67,14 @@ function sleep(ms: number): Promise<void> {
 
 function modelCandidates(explicitModel?: string): string[] {
   const primary = (explicitModel || process.env.AI_MODEL || DEFAULT_AI_MODEL).trim();
-  const fallback = (process.env.AI_MODEL_FALLBACK || "").trim();
-  return fallback && fallback !== primary ? [primary, fallback] : [primary];
+  const configuredFallbacks =
+    process.env.AI_MODEL_FALLBACKS?.trim() || process.env.AI_MODEL_FALLBACK || "";
+  const fallbacks = configuredFallbacks
+    .split(",")
+    .map((model) => model.trim())
+    .filter((model, index, models) => model && model !== primary && models.indexOf(model) === index)
+    .slice(0, MAX_FALLBACK_MODELS);
+  return [primary, ...fallbacks];
 }
 
 function retryBaseMs(): number {
@@ -177,10 +184,11 @@ async function fetchCompletion(
 
   const baseUrl = (process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL).replace(/\/+$/, "");
   const models = modelCandidates(options.model);
+  const maxAttempts = Math.max(MAX_FETCH_ATTEMPTS, models.length);
   let modelIndex = 0;
   let lastError: AiProviderError | null = null;
 
-  for (let attempt = 1; attempt <= MAX_FETCH_ATTEMPTS; attempt += 1) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const model = models[modelIndex];
     const body: Record<string, unknown> = {
       model,
@@ -216,7 +224,7 @@ async function fetchCompletion(
         0,
         timedOut ? "TIMEOUT" : "NETWORK",
       );
-      if (attempt < MAX_FETCH_ATTEMPTS) {
+      if (attempt < maxAttempts) {
         await sleep(retryDelayMs(attempt));
         continue;
       }
@@ -233,7 +241,7 @@ async function fetchCompletion(
           0,
           "EMPTY_RESPONSE",
         );
-        if (attempt < MAX_FETCH_ATTEMPTS) {
+        if (attempt < maxAttempts) {
           await sleep(retryDelayMs(attempt));
           continue;
         }
@@ -248,7 +256,7 @@ async function fetchCompletion(
         0,
         "EMPTY_RESPONSE",
       );
-      if (attempt < MAX_FETCH_ATTEMPTS) {
+      if (attempt < maxAttempts) {
         await sleep(retryDelayMs(attempt));
         continue;
       }
@@ -274,7 +282,7 @@ async function fetchCompletion(
 
     if (
       (response.status === 429 || response.status >= 500) &&
-      attempt < MAX_FETCH_ATTEMPTS
+      attempt < maxAttempts
     ) {
       await sleep(retryDelayMs(attempt, lastError.retryAfterSeconds));
       continue;

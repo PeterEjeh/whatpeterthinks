@@ -33,6 +33,7 @@ function reportInput(): Omit<PublicReport, "id" | "createdAt"> {
     report: {
       title: "Test title",
       deck: "Test deck",
+      inside: ["First chapter.", "Second chapter.", "Third chapter."],
       opening: ["Opening line."],
       receipts: [],
       sections: [],

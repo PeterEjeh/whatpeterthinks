@@ -107,6 +107,11 @@ test("generateReport runs dossier + writer calls, verifies receipts and returns 
   const writerReport = {
     title: SAMPLE_REPORT.report.title,
     deck: "The warmth is real. So is the empty calendar.",
+    inside: [
+      'The "my person" era—and who actually booked the table',
+      "A calendar full of almost-plans",
+      'When "next week" has to become a real date',
+    ],
     opening: [
       "Ada, I have good news and I have a calendar. Tomi likes you, and the calendar is blank, which is the whole problem.",
     ],
@@ -200,6 +205,7 @@ test("generateReport runs dossier + writer calls, verifies receipts and returns 
 
     assert.equal(generated.userName, "Ada");
     assert.equal(generated.stats?.totalMessages, 28);
+    assert.equal(generated.report.inside.length, 3);
     assert.equal(generated.report.receipts.length, 3);
     assert.ok(generated.report.receipts.every((receipt) => receipt.verified));
     assert.deepEqual(stages, ["read", "dossier", "write", "check"]);

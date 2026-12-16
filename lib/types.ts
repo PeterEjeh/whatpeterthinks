@@ -133,6 +133,7 @@ export interface ReportSection {
 export interface ReportContent {
   title: string;
   deck: string;
+  inside: string[];
   opening: string[];
   receipts: Receipt[];
   sections: ReportSection[];

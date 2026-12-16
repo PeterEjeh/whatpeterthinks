@@ -6,6 +6,11 @@ import type { PublicReport, ReportContent } from "@/lib/types";
 const SAMPLE_REPORT_CONTENT: ReportContent = {
   title: "He Texted Like a Boyfriend, Booked Like a Stranger: Ada & Tomi 🎟️🫥",
   deck: "The warmth is real. So is the empty calendar. Peter reads 28 messages and puts the difference on the table.",
+  inside: [
+    'The "my person" era—and who actually booked the table',
+    'A calendar full of almost-plans and one very patient Ada',
+    'When "next week" finally has to become a day and a time',
+  ],
   opening: [
     "Ada, I have good news and I have a calendar. The good news is that Tomi likes you. The calendar is blank, and that is the whole problem. Twenty-eight messages across eighteen days, and the only confirmed plan in this entire chat is the one you booked.",
     "I'll give him this: he is not cold. He calls you his person. He notices when you go quiet. He asks about the job that has you underwater. If you showed this chat to your friends, half of them would say, \"He's so into you.\" They would be telling the truth. They would also be missing the second column, the one headed **intentions that never became arrangements**.",

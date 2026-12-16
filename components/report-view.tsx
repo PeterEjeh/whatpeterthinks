@@ -346,6 +346,22 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
               {content.deck}
             </p>
 
+            {content.inside?.length > 0 && (
+              <div className="mt-7">
+                <p className="font-serif text-[18px] text-cream">Inside:</p>
+                <ul className="mt-3 space-y-2.5 text-[14px] leading-[1.55] text-cream-soft sm:text-[16px]">
+                  {content.inside.map((item) => (
+                    <li key={item} className="flex gap-2.5">
+                      <span aria-hidden="true" className="shrink-0 text-accent">
+                        •
+                      </span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="mt-8 flex items-center gap-3.5 rounded-[24px] border border-line bg-panel/65 p-4 sm:gap-4 sm:p-5">
               <Image
                 src="/peter-avatar.jpg"

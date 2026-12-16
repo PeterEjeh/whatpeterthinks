@@ -36,6 +36,7 @@ const ENV_KEYS = [
   "AI_BASE_URL",
   "AI_MODEL",
   "AI_MODEL_FALLBACK",
+  "AI_MODEL_FALLBACKS",
   "AI_RETRY_BASE_MS",
 ] as const;
 
@@ -77,6 +78,46 @@ test("switches to the fallback model when the first model returns 503", async ()
     });
     assert.deepEqual(result, { ok: true });
     assert.deepEqual(receivedModels, ["primary-model", "fallback-model"]);
+  } finally {
+    clearEnv();
+    await close(server);
+  }
+});
+
+test("tries up to five configured fallback models in order", async () => {
+  const receivedModels: string[] = [];
+  const { server, baseUrl } = await listen(async (request, response) => {
+    const parsed = JSON.parse(await readBody(request)) as { model: string };
+    receivedModels.push(parsed.model);
+    if (parsed.model !== "fallback-five") {
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ error: { message: "busy" } }));
+      return;
+    }
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] }));
+  });
+
+  useEnv(baseUrl);
+  process.env.AI_MODEL_FALLBACKS =
+    "primary-model, fallback-one, fallback-two, fallback-three, fallback-four, fallback-five, ignored-six";
+  try {
+    const result = await generateStructured({
+      schema,
+      system: "system",
+      user: "user",
+      maxTokens: 50,
+      temperature: 0,
+    });
+    assert.deepEqual(result, { ok: true });
+    assert.deepEqual(receivedModels, [
+      "primary-model",
+      "fallback-one",
+      "fallback-two",
+      "fallback-three",
+      "fallback-four",
+      "fallback-five",
+    ]);
   } finally {
     clearEnv();
     await close(server);
