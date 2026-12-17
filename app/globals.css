@@ -53,6 +53,37 @@ body {
   text-size-adjust: 100%;
 }
 
+.whatsapp-wallpaper {
+  background-color: #efe7dc;
+  background-image:
+    radial-gradient(circle at 20% 35%, rgba(84, 101, 111, 0.055) 1px, transparent 1.5px),
+    radial-gradient(circle at 75% 65%, rgba(84, 101, 111, 0.045) 1px, transparent 1.5px);
+  background-size: 34px 34px, 46px 46px;
+}
+
+.report-theme-light {
+  color-scheme: light;
+  --color-ink: #f7f8f6;
+  --color-ink-soft: #eef1ee;
+  --color-panel: #ffffff;
+  --color-panel-2: #f5f6f4;
+  --color-line: #d8dfdb;
+  --color-line-soft: #e7ebe8;
+  --color-cream: #17252b;
+  --color-cream-soft: #36464d;
+  --color-muted: #5c6a70;
+  --color-faint: #718087;
+  --color-accent: #d84c2b;
+  --color-accent-strong: #ea6340;
+  --color-accent-ink: #21130f;
+  --color-sage: #447e56;
+  --color-gold: #95732d;
+}
+
+.report-theme-dark {
+  color-scheme: dark;
+}
+
 h1,
 h2,
 h3 {

@@ -10,11 +10,14 @@ import {
   Check,
   Link2,
   Loader2,
+  Moon,
   Share2,
   ShieldCheck,
+  Sun,
   Trash2,
 } from "lucide-react";
 import { CopyLine } from "@/components/copy-line";
+import { ReportPreview } from "@/components/report-preview";
 import { RichText } from "@/components/rich-text";
 import type { ChatStats, PublicReport, Receipt } from "@/lib/types";
 
@@ -109,8 +112,17 @@ function StatsStrip({ stats }: { stats: ChatStats }) {
   );
 }
 
-function ReceiptCard({ receipt, index }: { receipt: Receipt; index: number }) {
+function ReceiptCard({
+  receipt,
+  index,
+  userName,
+}: {
+  receipt: Receipt;
+  index: number;
+  userName: string;
+}) {
   const hasQuote = receipt.verified && receipt.quote.length > 0;
+  const outgoing = receipt.speaker === userName;
   return (
     <article className="rounded-[22px] border border-line bg-panel/55 p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -125,9 +137,22 @@ function ReceiptCard({ receipt, index }: { receipt: Receipt; index: number }) {
       </div>
 
       {hasQuote && (
-        <blockquote className="mt-4 border-l-2 border-accent/80 pl-4 font-serif text-[1.45rem] leading-[1.26] text-cream sm:text-[1.85rem]">
-          “<RichText text={receipt.quote} />”
-        </blockquote>
+        <div className={`mt-4 flex ${outgoing ? "justify-end" : "justify-start"}`}>
+          <blockquote
+            className={`max-w-[92%] rounded-2xl px-4 py-3 font-serif text-[1.3rem] leading-[1.35] shadow-[0_1px_1px_rgba(0,0,0,0.08)] sm:text-[1.55rem] ${
+              outgoing
+                ? "rounded-br-md bg-[#d9fdd3] text-[#182b19]"
+                : "rounded-bl-md bg-white text-[#202c33]"
+            }`}
+          >
+            {!outgoing && (
+              <span className="mb-1 block font-sans text-[11px] font-semibold text-[#007f69]">
+                {receipt.speaker}
+              </span>
+            )}
+            “<RichText text={receipt.quote} />”
+          </blockquote>
+        </div>
       )}
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-6">
@@ -162,6 +187,8 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [showFullReport, setShowFullReport] = useState(false);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
 
   const content = report.report;
   const dateLabel = formatReportDate(report.createdAt);
@@ -174,6 +201,23 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
       setOwnerKey(null);
     }
   }, [mode, report.id]);
+
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem("wpt:report-theme");
+      if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+    } catch {
+      // Theme selection still works when storage is unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("wpt:report-theme", theme);
+    } catch {
+      // The selected theme remains active for this report view.
+    }
+  }, [theme]);
 
   async function shareOrCopy(url: string) {
     let didNativeShare = false;
@@ -306,8 +350,21 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
     }
   }
 
+  if (!showFullReport) {
+    return (
+      <ReportPreview
+        report={report}
+        onContinue={() => {
+          setShowFullReport(true);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onBackToHome={() => router.push("/")}
+      />
+    );
+  }
+
   return (
-    <div className="relative min-h-screen bg-ink">
+    <div className={`report-theme report-theme-${theme} relative min-h-screen bg-ink text-cream`}>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-ink/90 backdrop-blur-md">
         <div className="relative mx-auto flex h-16 max-w-[1080px] items-center justify-between px-4 sm:h-[72px] sm:px-8">
           <Link
@@ -320,12 +377,26 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
           <p className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 font-mono text-[9px] uppercase tracking-[0.24em] text-faint sm:block">
             What Peter Thinks
           </p>
-          <Link
-            href="/start"
-            className="inline-flex min-h-11 items-center rounded-full border border-line px-4 py-2.5 text-[13px] font-medium text-cream-soft transition hover:border-accent hover:text-accent"
-          >
-            New chat
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-pressed={theme === "light"}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-3 py-2.5 text-[13px] font-medium text-cream-soft transition hover:border-accent hover:text-accent"
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+              <span className="hidden sm:inline">
+                {theme === "dark" ? "Light mode" : "Dark mode"}
+              </span>
+            </button>
+            <Link
+              href="/start"
+              className="inline-flex min-h-11 items-center rounded-full border border-line px-4 py-2.5 text-[13px] font-medium text-cream-soft transition hover:border-accent hover:text-accent"
+            >
+              New chat
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -469,7 +540,12 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
             </p>
             <div className="mt-7 space-y-4">
               {content.receipts.map((receipt, index) => (
-                <ReceiptCard key={`${receipt.messageId}-${index}`} receipt={receipt} index={index} />
+                <ReceiptCard
+                  key={`${receipt.messageId}-${index}`}
+                  receipt={receipt}
+                  index={index}
+                  userName={report.userName}
+                />
               ))}
             </div>
           </section>
@@ -559,7 +635,7 @@ export function ReportView({ report, mode }: { report: PublicReport; mode: Repor
                     </p>
                     <CopyLine text={content.nextMove.tryThis} light />
                   </div>
-                  <p className="mt-3 font-serif text-[1.3rem] leading-[1.3] text-cream sm:text-[1.55rem]">
+                  <p className="ml-auto mt-3 max-w-[92%] rounded-2xl rounded-br-md bg-[#d9fdd3] px-4 py-3 font-serif text-[1.3rem] leading-[1.3] text-[#182b19] shadow-[0_1px_1px_rgba(0,0,0,0.08)] sm:text-[1.55rem]">
                     “{content.nextMove.tryThis}”
                   </p>
                 </div>
